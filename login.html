@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>3D Login | Secure Access</title>
+
+  <!-- Firebase (optional, remove if not needed) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+
+  <!-- React + Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+  <style>
+    * {margin:0; padding:0; box-sizing:border-box;}
+    body {
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow:hidden;
+      font-family: "Poppins", sans-serif;
+      color: #fff;
+    }
+
+    /* Floating cubes background */
+    .floating-cubes {
+      position:absolute; inset:0;
+      overflow:hidden; z-index:0;
+    }
+    .floating-cube {
+      position:absolute;
+      background: rgba(255,255,255,0.1);
+      border:1px solid rgba(255,255,255,0.2);
+      border-radius:10px;
+      animation: float 15s infinite linear;
+      backdrop-filter: blur(4px);
+    }
+    @keyframes float {
+      0% {transform: translateY(0) rotate(0deg);}
+      100% {transform: translateY(-120vh) rotate(360deg);}
+    }
+
+    /* Rotating 3D cube */
+    .scene {
+      position:absolute; top:50%; left:10%;
+      transform: translateY(-50%);
+      width:200px; height:200px;
+      perspective:800px; z-index:1;
+    }
+    .cube {
+      width:100%; height:100%;
+      position:relative;
+      transform-style:preserve-3d;
+      animation: spin 20s infinite linear;
+    }
+    .cube-face {
+      position:absolute; width:200px; height:200px;
+      display:flex; align-items:center; justify-content:center;
+      background: linear-gradient(135deg, #6c63ff, #836aff);
+      opacity:0.85; border:2px solid rgba(255,255,255,0.3);
+      border-radius:10px;
+    }
+    .cube-face-front  {transform: rotateY(0deg) translateZ(100px);}
+    .cube-face-back   {transform: rotateY(180deg) translateZ(100px);}
+    .cube-face-left   {transform: rotateY(-90deg) translateZ(100px);}
+    .cube-face-right  {transform: rotateY(90deg) translateZ(100px);}
+    .cube-face-top    {transform: rotateX(90deg) translateZ(100px);}
+    .cube-face-bottom {transform: rotateX(-90deg) translateZ(100px);}
+    .cube-icon {font-size:48px; color:white;}
+    @keyframes spin {
+      0% {transform: rotateX(20deg) rotateY(0deg);}
+      100% {transform: rotateX(20deg) rotateY(360deg);}
+    }
+
+    /* Login Card */
+    .container {
+      position:relative;
+      width:100%; max-width:420px;
+      background: rgba(255,255,255,0.08);
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0 8px 40px rgba(0,0,0,0.5),
+                 0 0 15px rgba(108,99,255,0.5);
+      backdrop-filter: blur(12px);
+      z-index:2;
+      animation: fadeIn 0.7s ease;
+    }
+    @keyframes fadeIn {
+      from {opacity:0; transform: translateY(20px);}
+      to   {opacity:1; transform: translateY(0);}
+    }
+
+    .header {
+      text-align:center; margin-bottom:25px;
+    }
+    .header h1 {
+      font-size:28px; font-weight:700;
+      text-shadow:0 0 10px rgba(108,99,255,0.8);
+    }
+    .header p {
+      font-size:15px; opacity:0.85;
+    }
+
+    /* Inputs */
+    .input-group {margin-bottom:20px; position:relative;}
+    .input-group label {
+      font-size:14px; font-weight:500; color:#ddd;
+      margin-bottom:6px; display:block;
+    }
+    .input-group input {
+      width:100%; padding:12px 12px 12px 42px;
+      border-radius:10px; border:none;
+      background: rgba(255,255,255,0.1);
+      color:#fff; font-size:15px;
+      outline:none; transition:0.3s;
+    }
+    .input-group input:focus {
+      background: rgba(255,255,255,0.15);
+      box-shadow:0 0 10px rgba(108,99,255,0.7);
+    }
+    .input-icon {
+      position:absolute; top:38px; left:14px;
+      color:#aaa; font-size:16px;
+    }
+
+    /* Checkbox */
+    .checkbox-group {
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:20px; font-size:14px; color:#ccc;
+    }
+    .checkbox-group input {
+      accent-color:#6c63ff;
+    }
+
+    /* Button */
+    .btn {
+      width:100%; padding:14px;
+      border:none; border-radius:12px;
+      font-size:16px; font-weight:600;
+      color:white; cursor:pointer;
+      background: linear-gradient(135deg,#6c63ff,#836aff);
+      transition:0.3s; box-shadow:0 0 15px rgba(108,99,255,0.4);
+    }
+    .btn:hover {
+      background: linear-gradient(135deg,#7a6fff,#9c85ff);
+      transform: translateY(-2px);
+      box-shadow:0 0 25px rgba(108,99,255,0.8);
+    }
+
+    /* Links */
+    .links {
+      display:flex; justify-content:space-between;
+      margin-top:18px; font-size:14px;
+    }
+    .links a {
+      color:#9d95ff; text-decoration:none;
+      transition:0.3s;
+    }
+    .links a:hover {color:#fff; text-decoration:underline;}
+
+    /* Messages */
+    .error-message, .success-message {
+      padding:12px; border-radius:8px;
+      margin-bottom:15px; font-size:14px;
+      display:none;
+    }
+    .error-message {background:#ffebee; color:#d32f2f;}
+    .success-message {background:#e8f5e9; color:#2e7d32;}
+    .show {display:block;}
+  </style>
+</head>
+<body>
+  <div class="floating-cubes" id="floating-cubes"></div>
+  <div class="scene">
+    <div class="cube">
+      <div class="cube-face cube-face-front"><i class="fas fa-lock cube-icon"></i></div>
+      <div class="cube-face cube-face-back"><i class="fas fa-user cube-icon"></i></div>
+      <div class="cube-face cube-face-right"><i class="fas fa-key cube-icon"></i></div>
+      <div class="cube-face cube-face-left"><i class="fas fa-shield-alt cube-icon"></i></div>
+      <div class="cube-face cube-face-top"><i class="fas fa-sign-in-alt cube-icon"></i></div>
+      <div class="cube-face cube-face-bottom"><i class="fas fa-tachometer-alt cube-icon"></i></div>
+    </div>
+  </div>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // Floating cubes background
+    const floatingCubesContainer = document.getElementById('floating-cubes');
+    for (let i=0;i<20;i++){
+      const cube=document.createElement('div');
+      cube.classList.add('floating-cube');
+      const size=Math.random()*25+10;
+      cube.style.width=`${size}px`; cube.style.height=`${size}px`;
+      cube.style.left=`${Math.random()*100}vw`;
+      cube.style.top=`${Math.random()*100}vh`;
+      cube.style.opacity=Math.random()*0.4+0.2;
+      cube.style.animationDuration=`${Math.random()*15+8}s`;
+      cube.style.animationDelay=`${Math.random()*5}s`;
+      floatingCubesContainer.appendChild(cube);
+    }
+
+    const LoginPage=()=>{
+      const [email,setEmail]=React.useState("");
+      const [password,setPassword]=React.useState("");
+      const [error,setError]=React.useState("");
+      const [success,setSuccess]=React.useState("");
+      const [loading,setLoading]=React.useState(false);
+
+      const validate=()=>{
+        if(!email) return "Enter email";
+        if(!/^[^@]+@[^@]+\.[^@]+$/.test(email)) return "Invalid email format";
+        if(!password) return "Enter password";
+        if(password.length<6) return "Password must be 6+ characters";
+        return "";
+      };
+
+      const handleLogin=(e)=>{
+        e.preventDefault();
+        const v=validate();
+        if(v){setError(v);setSuccess("");return;}
+        setError(""); setLoading(true);
+        setTimeout(()=>{
+          setLoading(false);
+          setSuccess("Login successful! 🚀");
+        },1500);
+      };
+
+      return(
+        <div className="container">
+          <div className="header">
+            <h1>Welcome Back</h1>
+            <p>Please log in to continue</p>
+          </div>
+
+          {error && <div className="error-message show"><i className="fas fa-exclamation-circle"></i> {error}</div>}
+          {success && <div className="success-message show"><i className="fas fa-check-circle"></i> {success}</div>}
+
+          <form onSubmit={handleLogin}>
+            <div className="input-group">
+              <label>Email</label>
+              <i className="fas fa-envelope input-icon"></i>
+              <input type="email" placeholder="Enter your email" value={email} onChange={e=>setEmail(e.target.value)} disabled={loading}/>
+            </div>
+            <div className="input-group">
+              <label>Password</label>
+              <i className="fas fa-lock input-icon"></i>
+              <input type="password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)} disabled={loading}/>
+            </div>
+            <div className="checkbox-group">
+              <input type="checkbox" id="remember"/><label htmlFor="remember">Remember me</label>
+            </div>
+            <button className="btn" type="submit" disabled={loading}>
+              {loading? <i className="fas fa-spinner fa-spin"></i>:"Sign In"}
+            </button>
+          </form>
+
+          <div className="links">
+            <a href="#"><i className="fas fa-key"></i> Forgot Password?</a>
+            <a href="#"><i className="fas fa-user-plus"></i> Sign Up</a>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<LoginPage/>);
+  </script>
+</body>
+</html>
